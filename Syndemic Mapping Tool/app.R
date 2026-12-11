@@ -9,16 +9,15 @@ library(readxl)
 library(htmltools)
 library(DT)
 
-# setwd("C:/Users/cward1/OneDrive - State of Iowa HHS/Syndemic Epidemiology/Disease Rates/County Rates/Shiny App/Syndemic_Bivariate_Maps/")
 
 # --- Load Data ---
 iowa_data <- sf::st_read("data/SYNTHETIC_Iowa_Data_Syndemic.geojson")
 iowa_data <- st_transform(iowa_data, crs = 4326)
 
-iowa_data <- iowa_data %>%
-  mutate(
-    HIV_rate = suppressWarnings(as.numeric(HIV_rate))
-  )
+# iowa_data <- iowa_data %>%
+#   mutate(
+#     HIV_rate = suppressWarnings(as.numeric(HIV_rate))
+#   )
 
 svi_county <- read_csv("data/iowa_counties_svi.csv", show_col_types = F)
 cbss_sites <- read_csv("data/CBSS_Sites.csv", show_col_types = F)
@@ -40,11 +39,6 @@ bivar_palette_3x3 <- c(
   "13" = "#c0d45c", "23" = "#7e9e47", "33" = "#4a766a"
 )
 
-# bivar_palette_3x3 <- c(
-#   "11" = "#d9e6db", "21" = "#c5e4d7", "31" = "#5ec6b0",
-#   "12" = "#cadfc2", "22" = "#a3c79c", "32" = "#48907c",
-#   "13" = "#c0d45c", "23" = "#7e9e47", "33" = "#4a766a"
-# )
 
 # --- UI ---
 ui <- fluidPage(
@@ -114,7 +108,132 @@ ui <- fluidPage(
             style = "background:white; padding:10px; border-radius:6px; margin-top:10px;",
             DT::dataTableOutput("countyTable")
           )
+        ),
+        tabPanel(
+          "About This Tool",
+          div(
+            style = "background:white; padding:20px; border-radius:6px; margin-top:10px; overflow-y:auto; height:85vh;",
+            
+            h2("Overview"),
+            
+            h3("What is a Syndemic?"),
+            
+            p("A syndemic refers to the co-occurrence of multiple diseases and the social, economic, environmental, and structural conditions that influence their distribution and interaction. Rather than examining diseases in isolation, syndemic approaches recognize that disease burden is often concentrated in communities experiencing social and economic disadvantage."),
+            
+            p("The Iowa Syndemic Health Map was developed to support a syndemic approach to public health planning by integrating disease surveillance data, Social Determinants of Health (SDOH), Social Vulnerability Index (SVI) measures, and public health service locations into a single interactive mapping application."),
+            
+            p("The tool helps users identify geographic areas where disease burden, social vulnerability, and prevention resources intersect. Users can compare diseases, SDOH indicators, and SVI measures using bivariate choropleth maps and examine the geographic distribution of testing, outreach, and care services across Iowa."),
+            
+            h3("How to Interpret the Map"),
+            
+            tags$ul(
+              tags$li("Select an X and Y variable to compare two measures simultaneously."),
+              tags$li("Colors represent combinations of low, medium, and high values for each selected measure."),
+              tags$li("Darker colors generally indicate counties that rank higher for both selected measures."),
+              tags$li("Lighter colors generally indicate counties that rank lower for one or both selected measures."),
+              tags$li("County classifications represent relative rankings within Iowa and should not be interpreted as absolute thresholds of disease burden or social vulnerability."),
+              tags$li("Click or hover over a county to view additional information.")
+            ),
+            
+            p("This application is intended to support public health planning, situational awareness, and resource prioritization. The tool is descriptive and should not be used to infer causal relationships between social conditions and health outcomes."),
+            
+            hr(),
+            
+            h2("Methodology"),
+            
+            h3("Disease Data"),
+            
+            p("Disease measures currently available in the tool include:"),
+            
+            tags$ul(
+              tags$li("HIV"),
+              tags$li("Hepatitis B"),
+              tags$li("Hepatitis C"),
+              tags$li("Syphilis"),
+              tags$li("Gonorrhea"),
+              tags$li("Chlamydia")
+            ),
+            
+            p("Disease rates are calculated at the county level per 100,000 population."),
+            
+            h3("Classification Method"),
+            
+            p("Disease, SDOH, and SVI measures are categorized into low, medium, and high groups using tertiles. Tertiles were selected to provide a consistent and interpretable framework across diverse indicators while maintaining the standardized 3 × 3 bivariate mapping structure."),
+            
+            p("For disease measures containing counties with zero reported cases, zero-value counties are assigned to the low category. Remaining non-zero counties are divided into tertiles, with the lowest non-zero tertile combined with zero-value counties to form the final low category."),
+            
+            h3("Small Number Suppression"),
+            
+            p("To reduce the potential for reidentification, county-specific rates based on 1–5 reported cases are displayed as 'Suppressed' rather than shown numerically. Suppression affects only the displayed rate and does not affect county categorization."),
+            
+            h3("Update Schedule"),
+            
+            p("Disease data are updated annually following publication of Iowa HIV, hepatitis, and STI surveillance reports. SDOH and SVI indicators are updated according to the release schedules of CDC PLACES and CDC/ATSDR. As data sources are updated, the application will be refreshed to incorporate the most current information available."),
+            
+            hr(),
+            
+            h2("Definitions"),
+            
+            h3("CDC PLACES Data"),
+            
+            tags$ul(
+              tags$li(tags$b("Below Poverty:"), " Percent living below 150% of the poverty level."),
+              tags$li(tags$b("Crowding:"), " Percent of occupied housing units with more than 1.01 people per room."),
+              tags$li(tags$b("No High School Diploma:"), " Percent of adults aged 25 years and older who did not receive a high school diploma."),
+              tags$li(tags$b("Unemployment:"), " Percent of unemployed individuals aged 16 years and older in the labor force."),
+              tags$li(tags$b("No Broadband:"), " Percent of households without broadband internet access."),
+              tags$li(tags$b("Minority Status:"), " Percent identifying as a racial or ethnic minority."),
+              tags$li(tags$b("Single Parent Households:"), " Percent of single-parent households."),
+              tags$li(tags$b("Housing Cost Burden:"), " Percent of households with annual income below $75,000 spending 30% or more of income on housing costs."),
+              tags$li(tags$b("Age 65+:"), " Percent of residents aged 65 years and older.")
+            ),
+            
+            h3("Social Vulnerability Index (SVI)"),
+            
+            p("The CDC/ATSDR Social Vulnerability Index (SVI) measures a community's resilience to external stresses on human health and is composed of four major themes:"),
+            
+            tags$ul(
+              tags$li(tags$b("Socioeconomic Status:"), " Poverty, unemployment, income, and educational attainment."),
+              tags$li(tags$b("Household Characteristics:"), " Age, disability, and single-parent households."),
+              tags$li(tags$b("Minority Status & Language:"), " Race, ethnicity, and English proficiency."),
+              tags$li(tags$b("Housing Type & Transportation:"), " Housing structure, crowding, and vehicle access.")
+            ),
+            
+            p("The application includes the four SVI theme scores and the overall SVI score. Counties receive percentile rankings, with higher values indicating greater social vulnerability relative to other counties."),
+            
+            hr(),
+            
+            h2("Further Resources"),
+            
+            tags$ul(
+              tags$li(
+                tags$a(
+                  href = "https://www.cdc.gov/places/",
+                  target = "_blank",
+                  "CDC PLACES"
+                )
+              ),
+              tags$li(
+                tags$a(
+                  href = "https://www.atsdr.cdc.gov/place-health/php/svi/",
+                  target = "_blank",
+                  "CDC/ATSDR Social Vulnerability Index (SVI)"
+                )
+              ),
+              tags$li(
+                tags$a(
+                  href = "https://hhs.iowa.gov/health-prevention/hiv-sti-and-hepatitis/hivaids-program#hiv-data-amp-statistics",
+                  target = "_blank",
+                  "Iowa HIV/AIDS Public Dashboard"
+                )
+              )
+            ),
+            
+            hr(),
+
+          )
         )
+        
       )
     ),
       div(id = "inputs",
@@ -210,18 +329,24 @@ server <- function(input, output, session) {
   
   get_tooltip_label <- function(var, value) {
     
-    display_value <- ifelse(is.na(value), "< 5 Cases (Suppressed)", round(value,1))
-    
-    if (var %in% disease_vars)
+    if (var %in% disease_vars) {
+      
+      display_value <- ifelse(
+        value == -1,
+        "Suppressed",
+        round(value, 1)
+      )
+      
       return(paste0(var, " Rate per 100k: ", display_value))
+    }
     
     if (var %in% svi_vars)
-      return(paste0(names(svi_vars)[which(svi_vars == var)], ": ", round(value,2)))
+      return(paste0(names(svi_vars)[which(svi_vars == var)], ": ", round(value, 2)))
     
     if (var %in% cdc_places_vars)
-      return(paste0(names(cdc_places_vars)[which(cdc_places_vars == var)], ": ", round(value,2)))
+      return(paste0(names(cdc_places_vars)[which(cdc_places_vars == var)], ": ", round(value, 2)))
     
-    return(paste0(var, ": ", display_value))
+    return(paste0(var, ": ", value))
   }
   
   data_bivar <- reactive({
@@ -342,10 +467,13 @@ server <- function(input, output, session) {
             targets = "_all",
             render = JS(
               "function(data,type,row){ 
-             if(type === 'display' && data === null) return '< 5 cases (Suppressed)';
-             return data;
-          }"
-            )))))
+     if(type === 'display' && data == -1)
+       return 'Suppressed';
+     return data;
+  }"
+            )
+            
+            ))))
   })
   
   
@@ -358,7 +486,7 @@ server <- function(input, output, session) {
     map <- leaflet(data) %>%
       addMapPane("cbssPane", zIndex = 650) %>%
       setView(lng = -93.5, lat = 42.0, zoom = 7) %>%
-      addProviderTiles("CartoDB.PositronNoLabels") %>%
+      addProviderTiles("Esri.WorldGrayCanvas") %>%
       addFullscreenControl(position = "topleft") %>%
       addPolygons(
         fillColor = ~fill_color,
@@ -435,20 +563,22 @@ server <- function(input, output, session) {
         summarise(Sites = paste(unique(Site_Name), collapse = ", "), .groups = "drop")
       
       # Join this to the iowa_data (your county polygons)
-      site_counties <- iowa_data %>%
+      site_counties <- data %>%
         inner_join(county_site_map, by = c("NAME" = "County")) %>%
         mutate(
           fill_color = as.character(sapply(NAME, function(county_name) {
-            # Pick the color of the first site (just to shade something)
             site_list <- spots_jurisdictions %>%
               filter(County == county_name) %>%
               pull(Site_Name) %>%
               unique()
-            spots_site_colors[[site_list[1]]]  # Use first site's color
+            
+            spots_site_colors[[site_list[1]]]
           })),
+          
           tooltip = paste0(
-            "<strong>County: </strong>", NAME, "<br>",
-            "<strong>SPOTS: </strong>", Sites
+            tooltip,
+            "<br><br><b>SPOTS Jurisdiction:</b><br>",
+            Sites
           )
         )
       
@@ -457,18 +587,18 @@ server <- function(input, output, session) {
         addPolygons(
           data = site_counties,
           fillColor = ~fill_color,
-          fillOpacity = 0.5,
+          fillOpacity = 0,
           color = ~fill_color,
-          weight = 2,
+          weight = 5,
           group = "SPOTS Jurisdictions",
           label = lapply(site_counties$tooltip, HTML),
           popup = lapply(site_counties$tooltip, HTML),
-          highlightOptions = highlightOptions(
-            weight = 3,
-            color = "#000000",
-            fillOpacity = 0.7,
-            bringToFront = TRUE
-          )
+          # highlightOptions = highlightOptions(
+          #   weight = 3,
+          #   color = "#000000",
+          #   fillOpacity = 0.7,
+          #   bringToFront = TRUE
+          # )
         )
     }
     
